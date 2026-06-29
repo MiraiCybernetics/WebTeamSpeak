@@ -1,0 +1,32 @@
+services:
+  webteamspeak:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: webteamspeak:latest
+    container_name: webteamspeak
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 5173
+      DB_PATH: /app/data/db.json
+      COLOCATED_TEAMSPEAK: "1"
+      COLOCATED_TEAMSPEAK_HOST: host.docker.internal
+      COLOCATED_TEAMSPEAK_PORT: 9987
+      COLOCATED_FORCE_HOST: "0"
+      COLOCATED_HIDE_HOST_FIELD: "0"
+      COLOCATED_DEFAULT_SERVER_NAME: Local TeamSpeak
+      # 如果放在 HTTPS 反向代理后面，建议启用：
+      # SECURE_COOKIES: "1"
+    ports:
+      - "5173:5173"
+    volumes:
+      - webteamspeak-data:/app/data
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    # TeamSpeak 连接由容器主动向外发起 UDP 连接；通常无需映射 TS UDP 端口。
+    # 如果 TeamSpeak Server 也在同一 compose 网络中，可将 COLOCATED_TEAMSPEAK_HOST 改成其 service 名称。
+    # 如果你的 Docker 网络策略阻断出站 UDP，需要在宿主机/防火墙层放行。
+
+volumes:
+  webteamspeak-data:

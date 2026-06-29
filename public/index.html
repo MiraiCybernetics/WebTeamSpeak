@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>WebTeamSpeak</title>
+    <link rel="stylesheet" href="/styles.css">
+  </head>
+  <body>
+    <div class="ambient ambient-a"></div>
+    <div class="ambient ambient-b"></div>
+
+    <main id="authView" class="auth-view" hidden>
+      <section class="hero-panel">
+        <div class="brand-mark">WTS</div>
+        <h1>WebTeamSpeak</h1>
+        <p>完整浏览器 TeamSpeak 客户端：账户鉴权、服务器配置、频道文本聊天和 WebCodecs 语音桥接。</p>
+        <ul>
+          <li>真实 TeamSpeak UDP 客户端协议</li>
+          <li>HttpOnly 会话鉴权与账户管理</li>
+          <li>现代 Chromium 浏览器可直接语音通话</li>
+        </ul>
+      </section>
+
+      <section class="auth-card glass">
+        <div class="tabs">
+          <button class="tab active" data-auth-tab="login">登录</button>
+          <button class="tab" data-auth-tab="register">注册</button>
+        </div>
+
+        <form id="loginForm" class="auth-form">
+          <label>用户名<input name="username" autocomplete="username" required></label>
+          <label>密码<input name="password" type="password" autocomplete="current-password" required></label>
+          <button type="submit">进入 WebTeamSpeak</button>
+        </form>
+
+        <form id="registerForm" class="auth-form" hidden>
+          <label>用户名<input name="username" autocomplete="username" pattern="[a-z0-9_.-]{3,32}" required></label>
+          <label>显示名<input name="displayName" autocomplete="name" required></label>
+          <label>密码<input name="password" type="password" autocomplete="new-password" minlength="8" required></label>
+          <button type="submit">创建账户</button>
+        </form>
+      </section>
+    </main>
+
+    <main id="appView" class="app-view" hidden>
+      <header class="topbar glass">
+        <div class="title-row">
+          <div class="brand-mark small">WTS</div>
+          <div>
+            <h1>WebTeamSpeak</h1>
+            <p id="accountMeta">未登录</p>
+          </div>
+        </div>
+        <div class="top-actions">
+          <span id="wsStatus" class="pill danger">离线</span>
+          <button id="refreshButton" class="secondary">刷新</button>
+          <button id="logoutButton" class="secondary">退出</button>
+        </div>
+      </header>
+
+      <section class="workspace">
+        <aside class="left-rail glass">
+          <section class="panel-block">
+            <h2>连接 TeamSpeak</h2>
+            <div id="colocatedNotice" class="callout" hidden></div>
+            <form id="connectForm" class="stack-form">
+              <label>保存的服务器<select name="serverId" id="serverSelect"></select></label>
+              <div id="hostPortFields" class="split">
+                <label>地址<input name="host" placeholder="ts.example.com" required></label>
+                <label>端口<input name="port" type="number" min="1" max="65535" value="9987" required></label>
+              </div>
+              <label>昵称<input name="nickname" maxlength="64" placeholder="WebTeamSpeak"></label>
+              <label>服务器密码<input name="serverPassword" type="password" autocomplete="off"></label>
+              <div class="split">
+                <label>默认频道<input name="defaultChannel" placeholder="Lobby"></label>
+                <label>频道密码<input name="defaultChannelPassword" type="password" autocomplete="off"></label>
+              </div>
+              <div class="button-row">
+                <button type="submit">连接</button>
+                <button id="disconnectButton" type="button" class="secondary">断开</button>
+              </div>
+            </form>
+          </section>
+
+          <section class="panel-block">
+            <div class="section-title">
+              <h2>服务器配置</h2>
+              <button id="saveServerButton" class="ghost" type="button">保存当前</button>
+            </div>
+            <div id="serverList" class="server-list"></div>
+          </section>
+
+          <section class="panel-block">
+            <div class="section-title">
+              <h2>账户</h2>
+              <button id="generateIdentityButton" class="ghost" type="button">生成身份</button>
+            </div>
+            <p id="identityMeta" class="muted">尚未生成 TeamSpeak 身份</p>
+            <button id="exportIdentityButton" class="secondary full" type="button">导出身份</button>
+            <textarea id="identityBox" placeholder="导出的 TeamSpeak 身份或待导入身份"></textarea>
+            <button id="importIdentityButton" class="secondary full" type="button">导入身份</button>
+          </section>
+        </aside>
+
+        <section class="center-pane glass">
+          <div class="connection-banner">
+            <div>
+              <h2 id="serverTitle">未连接</h2>
+              <p id="serverSubtitle">连接服务器后可进入频道、文字聊天和语音通话。</p>
+            </div>
+            <span id="tsStatus" class="pill danger">未连接</span>
+          </div>
+
+          <div class="content-grid">
+            <section class="channels-panel">
+              <div class="section-title"><h2>频道</h2><span id="channelCount" class="muted">0</span></div>
+              <div id="channelTree" class="channel-tree"></div>
+            </section>
+
+            <section class="chat-panel">
+              <div class="section-title">
+                <h2 id="chatTitle">频道聊天</h2>
+                <span id="currentChannel" class="muted">未进入频道</span>
+              </div>
+              <div id="messages" class="messages"></div>
+              <form id="messageForm" class="message-form">
+                <input id="messageInput" maxlength="2048" autocomplete="off" placeholder="发送频道消息" required>
+                <button type="submit">发送</button>
+              </form>
+            </section>
+          </div>
+        </section>
+
+        <aside class="right-rail glass">
+          <section class="panel-block voice-block">
+            <h2>语音控制</h2>
+            <div id="voiceWarning" class="warning" hidden></div>
+            <div class="voice-meter"><span id="voiceMeterBar"></span></div>
+            <div class="button-row two">
+              <button id="micButton" class="secondary" type="button">开启麦克风</button>
+              <button id="deafenButton" class="secondary" type="button">静音扬声器</button>
+            </div>
+            <p class="muted">语音使用浏览器 WebCodecs Opus 编解码，通过 WebSocket 与后端 TeamSpeak 客户端桥接。</p>
+          </section>
+
+          <section class="panel-block">
+            <div class="section-title"><h2>在线用户</h2><span id="clientCount" class="muted">0</span></div>
+            <div id="clientList" class="client-list"></div>
+          </section>
+
+          <section id="adminPanel" class="panel-block" hidden>
+            <div class="section-title"><h2>用户管理</h2><button id="loadUsersButton" class="ghost" type="button">加载</button></div>
+            <div id="adminUsers" class="admin-users"></div>
+          </section>
+        </aside>
+      </section>
+    </main>
+
+    <div id="toast" class="toast" hidden></div>
+    <script src="/app.js"></script>
+  </body>
+</html>
